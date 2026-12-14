@@ -8,6 +8,7 @@ import type { SaveData } from '../lib/types';
 import { install } from '../lib/install';
 import { ask } from '../components/Dialog';
 import { useCloud } from '../lib/cloud';
+import { AccountPanel } from '../components/AccountPanel';
 
 export default function Menu() {
   const save = useSave();
@@ -79,6 +80,8 @@ export default function Menu() {
           </section>
         )}
 
+        {cloud.provider === 'firebase' && <AccountPanel />}
+
         {embedded && (
           <section className="px-panel p-4 space-y-2" style={{ ['--b' as string]: cloud.status === 'synced' || cloud.status === 'saving' ? '#a7f070' : '#566c86' }}>
             <h2 className="text-[9px] text-gold">CONTA</h2>
@@ -115,7 +118,7 @@ export default function Menu() {
         <section className="px-panel p-4 space-y-3">
           <h2 className="text-[9px] text-gold">BACKUP</h2>
           <p className="text-lg text-silver leading-tight">
-            {embedded && (cloud.status === 'synced' || cloud.status === 'saving')
+            {cloud.provider && (cloud.status === 'synced' || cloud.status === 'saving')
               ? 'Uma cópia extra, se quiser guardar fora da conta.'
               : 'Seus dados ficam só neste aparelho. Exporte um backup de vez em quando e importe em outro celular para continuar a coleção.'}
           </p>

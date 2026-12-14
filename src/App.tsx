@@ -8,6 +8,7 @@ const CountryPage = lazy(() => import('./pages/CountryPage'));
 const StadiumDetail = lazy(() => import('./pages/StadiumDetail'));
 const GameForm = lazy(() => import('./pages/GameForm'));
 const Games = lazy(() => import('./pages/Games'));
+const ImportGames = lazy(() => import('./pages/ImportGames'));
 const MapPage = lazy(() => import('./pages/MapPage'));
 const Trophies = lazy(() => import('./pages/Trophies'));
 const Menu = lazy(() => import('./pages/Menu'));
@@ -29,6 +30,7 @@ export default function App() {
             <Route path="jogo/novo" element={<GameForm />} />
             <Route path="jogo/:id" element={<GameForm />} />
             <Route path="jogos" element={<Games />} />
+            <Route path="jogos/ler" element={<ImportGames />} />
             <Route path="mapa" element={<MapPage />} />
             <Route path="trofeus" element={<Trophies />} />
             <Route path="menu" element={<Menu />} />

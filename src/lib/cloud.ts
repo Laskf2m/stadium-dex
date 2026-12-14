@@ -1,8 +1,10 @@
-// Salvamento na conta do Claude (só na versão publicada como página do Claude).
+// Salvamento na nuvem. Dois jeitos, com o mesmo motor de sincronização:
+//  - versão publicada como página do Claude: banco da página, área privada `data/users/<id>/`
+//  - app instalado (GitHub Pages): Firebase (Entrar com Google ou e-mail), `users/<uid>/data/`
+//    — só a própria pessoa lê e escreve (regras em firestore.rules)
 //
-// Cada pessoa tem uma área privada `data/users/<id>/` no banco da página: ninguém mais lê,
-// nem o dono da página. O estado local (store.ts + localStorage) continua sendo usado como
-// cache; aqui ele é espelhado em documentos pequenos (limite de 256 KB por documento):
+// O estado local (store.ts + localStorage) continua sendo usado como cache e funciona offline;
+// aqui ele é espelhado em documentos pequenos:
 //   visits-0 … visits-7   figurinhas coladas, divididas por hash do id do estádio
 //   games-<ano>           jogos daquele ano
 //   custom                estádios manuais
@@ -11,26 +13,41 @@ import { hash } from './format';
 import { actions, getSave, sanitize, subscribeSave } from './store';
 import type { Game, SaveData, Stadium, Visit } from './types';
 
-export type CloudStatus = 'off' | 'connecting' | 'synced' | 'saving' | 'unreachable' | 'error';
+import { firebaseConfig } from './firebase-config';
 
-let status: CloudStatus = import.meta.env.MODE === 'artifact' ? 'connecting' : 'off';
-let userName = '';
+/** signedOut: dá pra entrar (app instalado com conta configurada) */
+export type CloudStatus = 'off' | 'signedOut' | 'connecting' | 'synced' | 'saving' | 'unreachable' | 'error';
+export type CloudProvider = 'claude' | 'firebase' | null;
+
+interface CloudState {
+  status: CloudStatus;
+  provider: CloudProvider;
+  name: string;
+  email: string;
+}
+let state: CloudState = {
+  status: import.meta.env.MODE === 'artifact' || firebaseConfig ? 'connecting' : 'off',
+  provider: import.meta.env.MODE === 'artifact' ? 'claude' : firebaseConfig ? 'firebase' : null,
+  name: '',
+  email: '',
+};
 const listeners = new Set<() => void>();
-function setStatus(s: CloudStatus) {
-  if (s === status) return;
-  status = s;
+export function setCloud(patch: Partial<CloudState>) {
+  const next = { ...state, ...patch };
+  if (JSON.stringify(next) === JSON.stringify(state)) return;
+  state = next;
   listeners.forEach((l) => l());
 }
+const setStatus = (status: CloudStatus) => setCloud({ status });
 
 export function useCloud() {
-  const s = useSyncExternalStore(
+  return useSyncExternalStore(
     (cb) => {
       listeners.add(cb);
       return () => listeners.delete(cb);
     },
-    () => status,
+    () => state,
   );
-  return { status: s, name: userName };
 }
 
 // ─── tipos mínimos do runtime da página do Claude ───
@@ -45,7 +62,8 @@ interface QuerySnap {
 interface DocRef {
   set(data: Record<string, unknown>): Promise<void>;
 }
-interface Collection {
+/** o mínimo que o motor precisa de uma coleção (banco da página do Claude ou Firestore) */
+export interface Collection {
   doc(id: string): DocRef;
   onSnapshot(next: (s: QuerySnap) => void, error?: (e: { code: string }) => void): () => void;
 }
@@ -127,16 +145,26 @@ const emptyBody = (key: string) => (key.startsWith('visits-') ? { v: {} } : key 
 const asSnaps = (m: Shards): Snap[] => [...m].map(([id, body]) => ({ id, data: () => body }));
 
 export async function startCloud() {
-  if (import.meta.env.MODE !== 'artifact') return;
+  if (import.meta.env.MODE !== 'artifact') {
+    if (firebaseConfig) await (await import('./firebase')).startFirebase(firebaseConfig);
+    return;
+  }
   const claude = (window as unknown as { claude?: ClaudeRuntime }).claude;
   if (!claude?.use) return setStatus('off');
 
   const [db, user] = (await Promise.all([claude.use('db'), claude.use('user')])) as [DB | null, User | null];
   const uid = await user?.id().catch(() => null);
   if (!db || !user || !uid) return setStatus('off');
-  userName = (await user.me().catch(() => null))?.name || '';
+  setCloud({ name: (await user.me().catch(() => null))?.name || '' });
+  runSync(db.collection(`data/users/${uid}`), uid);
+}
 
-  const col = db.collection(`data/users/${uid}`);
+/**
+ * Mantém o aparelho e a conta iguais. Devolve uma função que para tudo (ao sair da conta).
+ * Primeira resposta da conta: junta (união) o que havia aqui com o que havia lá.
+ */
+export function runSync(col: Collection, uid: string): () => void {
+  setStatus('connecting');
   const remoteJson = new Map<string, string>(); // o que a conta tem, por documento
   let localJson = new Map<string, string>(); // o que o aparelho tem, por documento
   const dirty = new Set<string>(); // documentos mudados aqui e ainda não enviados
@@ -144,6 +172,7 @@ export async function startCloud() {
   let applyingRemote = false;
   let timer: ReturnType<typeof setTimeout> | undefined;
   let chain: Promise<void> = Promise.resolve();
+  let stopped = false;
 
   const jsonOf = (s: SaveData) => new Map([...toShards(s)].map(([k, b]) => [k, JSON.stringify(b)]));
   const apply = (s: SaveData) => {
@@ -156,6 +185,7 @@ export async function startCloud() {
   const push = () => {
     timer = undefined;
     chain = chain.then(async () => {
+      if (stopped) return;
       if (!dirty.size) return setStatus('synced');
       setStatus('saving');
       try {
@@ -177,14 +207,15 @@ export async function startCloud() {
     });
   };
   function schedule() {
-    if (!ready) return;
+    if (!ready || stopped) return;
     clearTimeout(timer);
     timer = setTimeout(push, 600);
   }
 
   // cada mudança local marca só os documentos que mudaram
   localJson = jsonOf(getSave());
-  subscribeSave(() => {
+  const unsubSave = subscribeSave(() => {
+    if (stopped) return;
     const next = jsonOf(getSave());
     if (!applyingRemote) for (const k of new Set([...next.keys(), ...localJson.keys()])) if (next.get(k) !== localJson.get(k)) dirty.add(k);
     localJson = next;
@@ -196,13 +227,15 @@ export async function startCloud() {
 
   const loadingTimer = setTimeout(() => !ready && setStatus('unreachable'), 10_000);
 
-  col.onSnapshot(
+  const unsubSnap = col.onSnapshot(
     (snap) => {
+      if (stopped) return;
       if (snap.metadata.hasPendingWrites) return; // eco das nossas próprias escritas
       if (!ready) {
         if (snap.metadata.fromCache) {
-          // cópia em cache: só mostra; nada é gravado até a conta responder de verdade
-          if (snap.docs.length) apply(fromDocs(snap.docs));
+          // cópia em cache (ex.: abriu sem internet): junta com o que está no aparelho, sem perder
+          // nada feito offline; nada é enviado até a conta responder de verdade
+          if (snap.docs.length && localOwner() === uid) apply(union(fromDocs(snap.docs), getSave()));
           return;
         }
         clearTimeout(loadingTimer);
@@ -232,4 +265,11 @@ export async function startCloud() {
       setStatus(e.code === 'revoked' ? 'off' : 'error');
     },
   );
+  return () => {
+    stopped = true;
+    clearTimeout(timer);
+    clearTimeout(loadingTimer);
+    unsubSave();
+    unsubSnap();
+  };
 }

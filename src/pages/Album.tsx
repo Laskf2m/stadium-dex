@@ -82,9 +82,9 @@ export default function Album() {
             {cloud.status !== 'off' && (
               <Link
                 to="/menu"
-                className={`block text-base leading-none mt-0.5 ${cloud.status === 'synced' ? 'text-lime' : cloud.status === 'saving' || cloud.status === 'connecting' ? 'text-silver' : 'text-orange'}`}
+                className={`block text-base leading-none mt-0.5 ${cloud.status === 'synced' ? 'text-lime' : cloud.status === 'saving' || cloud.status === 'connecting' || cloud.status === 'signedOut' ? 'text-silver' : 'text-orange'}`}
               >
-                {{ synced: '☁ salvo na conta', saving: '☁ salvando…', connecting: '☁ conectando…', unreachable: '☁ sem conexão', error: '☁ erro ao salvar' }[cloud.status]}
+                {{ synced: '☁ salvo na conta', saving: '☁ salvando…', connecting: '☁ conectando…', unreachable: '☁ sem conexão', error: '☁ erro ao salvar', signedOut: '☁ entrar na conta' }[cloud.status]}
               </Link>
             )}
           </div>

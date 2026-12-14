@@ -94,6 +94,32 @@ palavras grudadas (`hardrock`), siglas e apelidos de times (`sp`, `psg`, `barca`
 - **Álbum** e **escolher estádio** (registro de jogo): primeiro o que bate exato; se vier pouco, "mais parecidos"
   (`src/lib/search.ts`, índice por vocabulário: ~20 ms por busca nos 4.886 estádios).
 
+## Ler lista de jogos
+
+**Meus Jogos → LER LISTA**: a pessoa cola os jogos do jeito que lembra
+(`2025: São Paulo x Corinthians 3x1 ✅ (Morumbi) / Flamengo x Inter 1x1 (Maracanã)`) e o app
+procura cada um numa base de **118 mil partidas reais** (`public/data/matches/<ano>.json`, um arquivo por ano,
+guardado pro uso offline), achando data, competição, fase, pênaltis e estádio. Sem IA externa: `src/lib/reader.ts`
+entende o texto (ano no começo da linha, “ / ” entre jogos, placar, estádio entre parênteses, “(p. PSG)”, ✅/❌) e
+compara times com a busca aproximada (apelidos, siglas, seleções em português ou inglês). O que não está na base
+vira um formulário pra completar; nada é salvo sem data (ou "só sei o ano").
+
+Base gerada por `node scripts/fetch-matches.mjs` (precisa do git):
+- [openfootball/football.json](https://github.com/openfootball/football.json): ligas desde 2010 (Premier League, La Liga, Serie A, Bundesliga, Ligue 1, Brasileirão, Libertadores, MLS…), domínio público
+- [openfootball/champions-league](https://github.com/openfootball/champions-league): Champions, Europa e Conference League, domínio público
+- [openfootball/worldcup.json](https://github.com/openfootball/worldcup.json): Mundial de Clubes, domínio público
+- [martj42/international_results](https://github.com/martj42/international_results): seleções desde 2000 (Copa, Copa América, Euro, eliminatórias, amistosos), CC0
+
+Não cobre estaduais (Paulistão etc.), copas nacionais da maioria dos países nem amistosos de clubes.
+
+## Conta no app instalado (Firebase)
+
+Com `src/lib/firebase-config.ts` preenchido, o Menu mostra **CONTA**: Entrar com Google ou com e-mail e senha.
+O mesmo motor de sincronização da versão do Claude (`runSync` em `src/lib/cloud.ts`) guarda tudo em
+`users/<uid>/data/` no Firestore, com cópia local (funciona sem internet e sobe quando volta).
+Regras de acesso em `firestore.rules` (cada pessoa só lê e escreve os próprios documentos).
+Teste local com o emulador: `VITE_FIREBASE_EMULATOR=1 VITE_FIREBASE_CONFIG='{"apiKey":"x","projectId":"demo-x","appId":"1"}' npm run build`.
+
 ## Stack
 
 React 19 + Vite + TypeScript, Tailwind 3 (paleta Sweetie 16), Press Start 2P + VT323 auto-hospedadas via `@fontsource`, `vite-plugin-pwa` (Workbox, dataset em cache para uso offline), `world-atlas` + `topojson-client` para o mapa.

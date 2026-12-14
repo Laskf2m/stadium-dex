@@ -80,9 +80,14 @@ export default function Games() {
       <PageHeader
         title="MEUS JOGOS"
         right={
-          <Link to="/jogo/novo" className="px-btn-green !text-[8px] !py-2">
-            + JOGO
-          </Link>
+          <div className="flex gap-2">
+            <Link to="/jogos/ler" className="px-btn-gold !text-[8px] !py-2 !px-2">
+              LER LISTA
+            </Link>
+            <Link to="/jogo/novo" className="px-btn-green !text-[8px] !py-2 !px-2">
+              + JOGO
+            </Link>
+          </div>
         }
       />
       <div className="p-4 space-y-4">
@@ -125,6 +130,10 @@ export default function Games() {
             <br />
             <Link to="/jogo/novo" className="px-btn-gold mt-4">
               + REGISTRAR PRIMEIRO JOGO
+            </Link>
+            <br />
+            <Link to="/jogos/ler" className="px-btn-ghost mt-3">
+              LER UMA LISTA DE JOGOS
             </Link>
           </Empty>
         ) : found ? (

@@ -106,6 +106,18 @@ export const actions = {
     commit({ ...state, games: [...state.games, g], visits: { ...state.visits, [g.stadiumId]: visit } });
     return g;
   },
+  /** vários jogos de uma vez (ler lista): uma só gravação */
+  addGames(list: Omit<Game, 'id' | 'createdAt'>[]) {
+    const visits = { ...state.visits };
+    const now = new Date().toISOString();
+    const games = list.map((game) => {
+      const g: Game = { ...game, id: uid(), createdAt: now };
+      const prev = visits[g.stadiumId];
+      visits[g.stadiumId] = prev ? { ...prev, date: prev.date && prev.date < g.date ? prev.date : g.date } : { stuckAt: now, date: g.date };
+      return g;
+    });
+    commit({ ...state, games: [...state.games, ...games], visits });
+  },
   updateGame(id: string, patch: Partial<Game>) {
     commit({ ...state, games: state.games.map((g) => (g.id === id ? { ...g, ...patch } : g)) });
   },
