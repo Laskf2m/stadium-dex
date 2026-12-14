@@ -1,0 +1,165 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html {
+    -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
+  }
+  /* animações que crescem (figurinha colada, aviso) não podem alargar a página no celular;
+     clip (e não hidden) para não quebrar os cabeçalhos sticky */
+  html,
+  body {
+    overflow-x: clip;
+  }
+  body {
+    @apply bg-night text-paper font-term;
+    font-size: 20px;
+    line-height: 1.15;
+    image-rendering: pixelated;
+    overscroll-behavior-y: none;
+    /* grade de scanlines bem sutil */
+    background-image: repeating-linear-gradient(0deg, rgba(255, 255, 255, 0.025) 0 1px, transparent 1px 3px);
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-pixel;
+  }
+  input,
+  select,
+  textarea {
+    @apply font-term text-xl;
+  }
+  ::selection {
+    @apply bg-gold text-night;
+  }
+}
+
+@layer components {
+  /* borda pixelada (cantos "comidos") */
+  .px-border {
+    box-shadow:
+      0 -4px 0 0 var(--b, #f4f4f4),
+      0 4px 0 0 var(--b, #f4f4f4),
+      -4px 0 0 0 var(--b, #f4f4f4),
+      4px 0 0 0 var(--b, #f4f4f4);
+    margin: 4px;
+  }
+  .px-panel {
+    @apply bg-ink px-border;
+    --b: #566c86;
+  }
+  .px-btn {
+    @apply font-pixel text-[10px] uppercase tracking-wide px-3 py-3 bg-blue text-paper select-none
+      active:translate-y-[2px] disabled:opacity-40 disabled:active:translate-y-0 inline-flex items-center justify-center gap-2;
+    box-shadow:
+      0 -3px 0 0 #1a1c2c,
+      0 3px 0 0 #1a1c2c,
+      -3px 0 0 0 #1a1c2c,
+      3px 0 0 0 #1a1c2c,
+      inset -3px -3px 0 0 rgba(0, 0, 0, 0.35),
+      inset 3px 3px 0 0 rgba(255, 255, 255, 0.25);
+    margin: 3px;
+  }
+  .px-btn-gold {
+    @apply px-btn bg-gold text-night;
+  }
+  .px-btn-red {
+    @apply px-btn bg-brick;
+  }
+  .px-btn-green {
+    @apply px-btn bg-grass;
+  }
+  .px-btn-ghost {
+    @apply px-btn bg-ink;
+  }
+  .px-input {
+    @apply w-full bg-night text-paper px-3 py-2 outline-none placeholder:text-slate;
+    box-shadow:
+      0 -3px 0 0 #566c86,
+      0 3px 0 0 #566c86,
+      -3px 0 0 0 #566c86,
+      3px 0 0 0 #566c86;
+    margin: 3px;
+  }
+  .px-input:focus {
+    box-shadow:
+      0 -3px 0 0 #ffcd75,
+      0 3px 0 0 #ffcd75,
+      -3px 0 0 0 #ffcd75,
+      3px 0 0 0 #ffcd75;
+  }
+  .px-label {
+    @apply font-pixel text-[9px] text-silver uppercase block mb-1;
+  }
+  .px-chip {
+    @apply font-pixel text-[8px] px-2 py-2 whitespace-nowrap bg-ink text-silver;
+    box-shadow:
+      0 -2px 0 0 #1a1c2c,
+      0 2px 0 0 #1a1c2c,
+      -2px 0 0 0 #1a1c2c,
+      2px 0 0 0 #1a1c2c;
+    margin: 2px;
+  }
+  .px-chip[data-on='true'] {
+    @apply bg-gold text-night;
+  }
+  .px-bar {
+    @apply h-4 bg-night relative overflow-hidden;
+    box-shadow:
+      0 -2px 0 0 #f4f4f4,
+      0 2px 0 0 #f4f4f4,
+      -2px 0 0 0 #f4f4f4,
+      2px 0 0 0 #f4f4f4;
+    margin: 2px;
+  }
+  .px-bar > i {
+    @apply block h-full bg-grass;
+    background-image: repeating-linear-gradient(90deg, transparent 0 6px, rgba(0, 0, 0, 0.25) 6px 8px);
+  }
+}
+
+@layer utilities {
+  .pixelated {
+    image-rendering: pixelated;
+  }
+  .safe-bottom {
+    padding-bottom: env(safe-area-inset-bottom);
+  }
+  .safe-top {
+    padding-top: env(safe-area-inset-top);
+  }
+  .no-scrollbar::-webkit-scrollbar {
+    display: none;
+  }
+  .no-scrollbar {
+    scrollbar-width: none;
+  }
+}
+
+@keyframes stick {
+  0% {
+    transform: scale(1.4) rotate(-8deg);
+    opacity: 0;
+  }
+  60% {
+    transform: scale(0.95) rotate(2deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(0);
+  }
+}
+.anim-stick {
+  animation: stick 0.45s steps(6) both;
+}
+@keyframes blink {
+  50% {
+    opacity: 0;
+  }
+}
+.anim-blink {
+  animation: blink 1s steps(1) infinite;
+}

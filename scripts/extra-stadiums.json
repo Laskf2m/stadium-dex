@@ -1,0 +1,17 @@
+[
+  {
+    "id": "Q116693275",
+    "name": "Raiffeisen Arena",
+    "aka": ["Raiffeisen Arena (Linz)", "Linzer Stadion", "Stadion auf der Gugl", "Gugl", "LASK Arena"],
+    "city": "Linz",
+    "country": "Áustria",
+    "countryCode": "AT",
+    "continent": "Europa",
+    "capacity": 19080,
+    "capSrc": "wp",
+    "teams": ["LASK"],
+    "lat": 48.293717,
+    "lng": 14.276595,
+    "opened": 2023
+  }
+]
